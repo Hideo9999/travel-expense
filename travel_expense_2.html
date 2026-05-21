@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>旅行支出管理</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #273449;
+    --border: rgba(255,255,255,0.08);
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --text: #f1f5f9;
+    --text2: #94a3b8;
+    --danger: #f87171;
+    --warn: #fbbf24;
+    --success: #34d399;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Status bar spacer */
+  .statusbar {
+    height: calc(var(--safe-top) + 44px);
+    background: var(--bg);
+    display: flex;
+    align-items: flex-end;
+    padding: 0 20px 8px;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(70px + var(--safe-bottom));
+  }
+
+  /* Header card */
+  .header {
+    margin: 0 16px 16px;
+    background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
+    border-radius: var(--radius);
+    border: 1px solid rgba(56,189,248,0.2);
+    padding: 20px;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .trip-title {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 4px;
+  }
+
+  .trip-total {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .cur-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(56,189,248,0.15);
+    border: 1px solid rgba(56,189,248,0.3);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .budget-section { }
+
+  .budget-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+
+  .budget-pct {
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .bar-bg {
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+    transition: width 0.4s ease, background 0.3s;
+  }
+
+  /* Section */
+  .section {
+    margin: 0 16px 20px;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+
+  /* Category grid */
+  .cats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .cat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-user-select: none;
+  }
+
+  .cat-card:active { transform: scale(0.95); }
+
+  .cat-icon {
+    font-size: 22px;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .cat-name {
+    font-size: 11px;
+    color: var(--text2);
+    margin-bottom: 4px;
+  }
+
+  .cat-amt {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* Add form */
+  .add-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .form-row:last-child { margin-bottom: 0; }
+
+  input, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    height: 44px;
+    padding: 0 14px;
+    width: 100%;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  input::placeholder { color: var(--text2); }
+
+  input[type=number] { width: 110px; flex-shrink: 0; }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+
+  .add-btn {
+    width: 100%;
+    height: 48px;
+    background: var(--accent);
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.02em;
+  }
+
+  .add-btn:active { opacity: 0.85; transform: scale(0.98); }
+
+  /* Transaction list */
+  .tx-list { }
+
+  .tx-item {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    gap: 12px;
+  }
+
+  .tx-icon-wrap {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .tx-body { flex: 1; min-width: 0; }
+
+  .tx-desc {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tx-cat {
+    font-size: 12px;
+    color: var(--text2);
+    margin-top: 2px;
+  }
+
+  .tx-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+  .tx-amt {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .tx-del {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(248,113,113,0.12);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--danger);
+    transition: background 0.2s;
+  }
+
+  .tx-del:active { background: rgba(248,113,113,0.25); }
+
+  .empty {
+    text-align: center;
+    padding: 32px 20px;
+    color: var(--text2);
+    font-size: 14px;
+  }
+
+  .empty-icon { font-size: 40px; display: block; margin-bottom: 12px; }
+
+  /* Navbar */
+  .navbar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(60px + var(--safe-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    padding-top: 8px;
+    padding-bottom: var(--safe-bottom);
+    z-index: 100;
+  }
+
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    color: var(--text2);
+    cursor: pointer;
+    padding: 4px 0;
+    transition: color 0.2s;
+  }
+
+  .nav-item.active { color: var(--accent); }
+
+  .nav-icon { font-size: 22px; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 200;
+    align-items: flex-end;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    border-top: 1px solid var(--border);
+    padding: 20px;
+    width: 100%;
+    padding-bottom: calc(20px + var(--safe-bottom));
+    max-height: 75vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-handle {
+    width: 36px;
+    height: 4px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .cur-list {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1;
+  }
+
+  .cur-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  .cur-item:last-child { border-bottom: none; }
+  .cur-item:active { opacity: 0.6; }
+
+  .cur-item.selected .cur-name { color: var(--accent); font-weight: 700; }
+
+  .cur-name { font-size: 15px; color: var(--text); }
+
+  .cur-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cur-code {
+    font-size: 13px;
+    color: var(--text2);
+    font-family: monospace;
+  }
+
+  .cur-new {
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(52,211,153,0.2);
+    color: var(--success);
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+
+  .check-icon { color: var(--accent); font-size: 18px; }
+
+  /* Budget input modal */
+  .budget-edit {
+    font-size: 13px;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 2px 8px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: calc(80px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 300;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="statusbar">
+  <span id="clock">9:41</span>
+  <span>📶 🔋</span>
+</div>
+
+<div class="main" id="main">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="trip-title">✈️ 旅行の支出</div>
+        <div class="trip-total" id="totalAmt">¥0</div>
+      </div>
+      <div class="cur-btn" id="curBtn">
+        <span id="curLabel">JPY</span>
+        <span>▼</span>
+      </div>
+    </div>
+    <div class="budget-section">
+      <div class="budget-row">
+        <span>予算</span>
+        <span class="budget-pct"><span id="budgetDisplay">¥100,000</span> <span id="budgetPct" style="color:var(--text2)">0%</span></span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- Categories -->
+  <div class="section">
+    <div class="section-title">カテゴリ別</div>
+    <div class="cats" id="catGrid"></div>
+  </div>
+
+  <!-- Add expense -->
+  <div class="section">
+    <div class="section-title">支出を追加</div>
+    <div class="add-form">
+      <div class="form-row">
+        <input type="text" id="descInput" placeholder="内容（例：ランチ）">
+        <input type="number" id="amtInput" placeholder="金額" min="0" step="any">
+      </div>
+      <div class="form-row">
+        <select id="catInput">
+          <option>食事</option>
+          <option>交通</option>
+          <option>宿泊</option>
+          <option>観光</option>
+          <option>買い物</option>
+          <option>その他</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <button class="add-btn" id="addBtn">＋ 追加する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="section">
+    <div class="section-title">履歴</div>
+    <div class="tx-list" id="txList"></div>
+  </div>
+
+</div>
+
+<!-- Navbar -->
+<div class="navbar">
+  <div class="nav-item active" id="nav0">
+    <span class="nav-icon">💰</span>
+    <span>支出</span>
+  </div>
+  <div class="nav-item" id="nav1" onclick="showToast('グラフ機能は準備中です')">
+    <span class="nav-icon">📊</span>
+    <span>グラフ</span>
+  </div>
+  <div class="nav-item" id="nav2" onclick="openBudgetModal()">
+    <span class="nav-icon">⚙️</span>
+    <span>設定</span>
+  </div>
+</div>
+
+<!-- Currency Modal -->
+<div class="modal-overlay" id="curModal" onclick="closeCurModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🌏 通貨を選択</div>
+    <div class="cur-list" id="curList"></div>
+  </div>
+</div>
+
+<!-- Budget Modal -->
+<div class="modal-overlay" id="budgetModal" onclick="closeBudgetModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">⚙️ 予算を設定</div>
+    <div style="margin-bottom:12px;font-size:13px;color:var(--text2)">現在の通貨 (<span id="budgetCurLabel">JPY</span>) で予算を入力してください</div>
+    <input type="number" id="budgetInput" placeholder="例：100000" min="0" step="any" style="margin-bottom:16px">
+    <button class="add-btn" onclick="saveBudget()">保存する</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const CURRENCIES = [
+  {code:"JPY", name:"日本円",              symbol:"¥",   rate:1,        round:true},
+  {code:"USD", name:"米ドル",              symbol:"$",   rate:0.0067,   round:false},
+  {code:"EUR", name:"ユーロ",              symbol:"€",   rate:0.0062,   round:false},
+  {code:"GBP", name:"英ポンド",            symbol:"£",   rate:0.0053,   round:false},
+  {code:"AUD", name:"豪ドル",              symbol:"A$",  rate:0.0103,   round:false},
+  {code:"KRW", name:"韓国ウォン",          symbol:"₩",   rate:8.9,      round:true},
+  {code:"THB", name:"タイバーツ",          symbol:"฿",   rate:0.24,     round:false},
+  {code:"SGD", name:"シンガポールドル",    symbol:"S$",  rate:0.0091,   round:false},
+  {code:"HKD", name:"香港ドル",            symbol:"HK$", rate:0.052,    round:false},
+  {code:"CNY", name:"中国元",              symbol:"¥",   rate:0.048,    round:false},
+  {code:"VND", name:"ベトナムドン",        symbol:"₫",   rate:168,      round:true,  isNew:true},
+  {code:"PHP", name:"フィリピンペソ",      symbol:"₱",   rate:0.38,     round:false, isNew:true},
+  {code:"TWD", name:"台湾ドル",            symbol:"NT$", rate:0.21,     round:false, isNew:true},
+];
+
+const CATS = [
+  {name:"食事",   icon:"🍜"},
+  {name:"交通",   icon:"🚇"},
+  {name:"宿泊",   icon:"🏨"},
+  {name:"観光",   icon:"📷"},
+  {name:"買い物", icon:"🛍️"},
+  {name:"その他", icon:"📌"},
+];
+
+const STORAGE_KEY = "travel_expense_v1";
+
+let state = {
+  curIdx: 0,
+  budgetJPY: 100000,
+  transactions: [],
+  nextId: 1,
+};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) state = JSON.parse(saved);
+  } catch(e) {}
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function getCur() { return CURRENCIES[state.curIdx]; }
+
+function fmtAmt(jpyAmt) {
+  const c = getCur();
+  const v = jpyAmt * c.rate;
+  if (c.round) return c.symbol + Math.round(v).toLocaleString('ja-JP');
+  return c.symbol + v.toFixed(2);
+}
+
+function totalJPY() {
+  return state.transactions.reduce((s, t) => s + t.jpyAmt, 0);
+}
+
+function catTotal(name) {
+  return state.transactions.filter(t => t.cat === name).reduce((s, t) => s + t.jpyAmt, 0);
+}
+
+function renderHeader() {
+  const tot = totalJPY();
+  const bud = state.budgetJPY;
+  const pct = bud > 0 ? Math.min(100, Math.round(tot / bud * 100)) : 0;
+  document.getElementById("totalAmt").textContent = fmtAmt(tot);
+  document.getElementById("budgetDisplay").textContent = fmtAmt(bud);
+  document.getElementById("budgetPct").textContent = pct + "%";
+  document.getElementById("barFill").style.width = pct + "%";
+  document.getElementById("barFill").style.background =
+    pct > 80 ? "var(--danger)" : pct > 60 ? "var(--warn)" : "var(--accent)";
+  document.getElementById("curLabel").textContent = getCur().code;
+}
+
+function renderCats() {
+  document.getElementById("catGrid").innerHTML = CATS.map(c => `
+    <div class="cat-card">
+      <span class="cat-icon">${c.icon}</span>
+      <div class="cat-name">${c.name}</div>
+      <div class="cat-amt">${fmtAmt(catTotal(c.name))}</div>
+    </div>
+  `).join("");
+}
+
+function renderTx() {
+  const el = document.getElementById("txList");
+  if (!state.transactions.length) {
+    el.innerHTML = `<div class="empty"><span class="empty-icon">🧾</span>まだ支出がありません<br>上のフォームから追加しましょう</div>`;
+    return;
+  }
+  el.innerHTML = [...state.transactions].reverse().map(t => {
+    const cat = CATS.find(c => c.name === t.cat) || CATS[5];
+    return `
+      <div class="tx-item">
+        <div class="tx-icon-wrap">${cat.icon}</div>
+        <div class="tx-body">
+          <div class="tx-desc">${escHtml(t.desc || t.cat)}</div>
+          <div class="tx-cat">${t.cat}</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amt">${fmtAmt(t.jpyAmt)}</div>
+          <div class="tx-del" onclick="delTx(${t.id})">✕</div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function render() {
+  renderHeader();
+  renderCats();
+  renderTx();
+  saveState();
+}
+
+function delTx(id) {
+  state.transactions = state.transactions.filter(t => t.id !== id);
+  render();
+  showToast("削除しました");
+}
+
+document.getElementById("addBtn").onclick = function() {
+  const desc = document.getElementById("descInput").value.trim();
+  const amtRaw = parseFloat(document.getElementById("amtInput").value);
+  const cat = document.getElementById("catInput").value;
+  if (!amtRaw || amtRaw <= 0) { showToast("金額を入力してください"); return; }
+  const c = getCur();
+  state.transactions.push({ id: state.nextId++, desc: desc || cat, cat, jpyAmt: amtRaw / c.rate });
+  document.getElementById("descInput").value = "";
+  document.getElementById("amtInput").value = "";
+  render();
+  showToast("追加しました ✓");
+};
+
+// Currency modal
+function renderCurList() {
+  document.getElementById("curList").innerHTML = CURRENCIES.map((c, i) => `
+    <div class="cur-item ${i === state.curIdx ? "selected" : ""}" onclick="selectCur(${i})">
+      <span class="cur-name">${c.name}${c.isNew ? ' <span style="font-size:10px;background:rgba(52,211,153,0.2);color:#34d399;border-radius:4px;padding:1px 5px;font-weight:700">NEW</span>' : ''}</span>
+      <span class="cur-right">
+        <span class="cur-code">${c.code} ${c.symbol}</span>
+        ${i === state.curIdx ? '<span class="check-icon">✓</span>' : ''}
+      </span>
+    </div>`).join("");
+}
+
+document.getElementById("curBtn").onclick = function() {
+  renderCurList();
+  document.getElementById("curModal").classList.add("open");
+};
+
+function closeCurModal(e) {
+  if (e.target === document.getElementById("curModal")) {
+    document.getElementById("curModal").classList.remove("open");
+  }
+}
+
+function selectCur(i) {
+  state.curIdx = i;
+  document.getElementById("curModal").classList.remove("open");
+  render();
+}
+
+// Budget modal
+function openBudgetModal() {
+  document.getElementById("budgetCurLabel").textContent = getCur().code;
+  const c = getCur();
+  document.getElementById("budgetInput").value = (state.budgetJPY * c.rate).toFixed(c.round ? 0 : 2);
+  document.getElementById("budgetModal").classList.add("open");
+}
+
+function closeBudgetModal(e) {
+  if (e.target === document.getElementById("budgetModal")) {
+    document.getElementById("budgetModal").classList.remove("open");
+  }
+}
+
+function saveBudget() {
+  const v = parseFloat(document.getElementById("budgetInput").value);
+  if (!v || v <= 0) { showToast("正しい金額を入力してください"); return; }
+  const c = getCur();
+  state.budgetJPY = v / c.rate;
+  document.getElementById("budgetModal").classList.remove("open");
+  render();
+  showToast("予算を設定しました ✓");
+}
+
+// Toast
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById("clock").textContent =
+    now.getHours().toString().padStart(2,"0") + ":" +
+    now.getMinutes().toString().padStart(2,"0");
+}
+updateClock();
+setInterval(updateClock, 10000);
+
+// Init
+loadState();
+render();
+</script>
+</body>
+</html>
